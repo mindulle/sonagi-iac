@@ -6,9 +6,9 @@
 
 | 역할 | 도메인 | 호스팅 | 저장소 | Plane |
 | --- | --- | --- | --- | --- |
-| 쇼룸 / atelier | `atelier.sonagi.space` | Workers `sonagi-pages-router` → Pages `sonagi-portfolio` | `sonagi-portfolio` | `PORT` |
+| 쇼룸 / atelier | `atelier.sonagi.space` | Cloudflare Pages `sonagi-portfolio` (direct CNAME) | `sonagi-portfolio` | `PORT` |
 | 실험 / demo | `demo.sonagi.space` | Cloudflare Workers `sonagi-demo` | `sonagi-demo` | `DEMO` |
-| 코드 / code | `code.sonagi.space` | Workers `sonagi-pages-router` → Pages `sonagi-code` | `sonagi-playgrounds` | `PLAY` |
+| 코드 / code | `code.sonagi.space` | Cloudflare Pages `sonagi-code` (direct CNAME) | `sonagi-playgrounds` | `PLAY` |
 | 정원 / blog | `blog.sonagi.space` | Vercel (Next.js) | `blog-sonagi-space` | `BLOG` |
 | MDS / design | `design.sonagi.space` | Cloudflare Pages `sonagi-design-system` | `sonagi-design-system` | `MDS` |
 
@@ -19,69 +19,20 @@
 ## DNS 구조
 
 - Cloudflare zone: `sonagi.space`
-- `terraform/cloudflare`는 현재 zone data(`cloudflare_zone.sonagi_space`)와 Zero Trust 리소스만 관리한다. DNS 레코드와 Redirect Rules는 코드에 없다.
-- `*.sonagi.space` 와일드카드는 `sonagi-main` 터널을 타고 NPM 기본 페이지로 간다. `portfolio`·`demo`처럼 개별 레코드가 있는 호스트는 그 레코드가 우선한다.
-- `atelier`·`code`는 현재 `workers/pages-router`의 Worker custom domain이다. Workers custom domain은 DNS 레코드를 자동 생성하지만, Pages custom domain은 와일드카드가 있는 zone에서 CNAME을 자동 생성하지 않는다. 그래서 공개 호스트를 Worker가 소유하고 Pages production으로 프록시한다.
-- Zone DNS 편집 토큰이 생기면 아래 CNAME을 만들고 Pages custom domain으로 되돌린 뒤 `sonagi-pages-router`를 제거한다.
-
-```hcl
-resource "cloudflare_record" "atelier" {
-  zone_id = data.cloudflare_zone.sonagi_space.id
-  name    = "atelier"
-  type    = "CNAME"
-  content = "sonagi-portfolio.pages.dev"
-  proxied = true
-}
-
-resource "cloudflare_record" "code" {
-  zone_id = data.cloudflare_zone.sonagi_space.id
-  name    = "code"
-  type    = "CNAME"
-  content = "sonagi-code.pages.dev"
-  proxied = true
-}
-```
-
-## 현재 브리지
-
-`workers/pages-router`가 `atelier.sonagi.space`와 `code.sonagi.space`를 각각 `sonagi-portfolio.pages.dev`와 `sonagi-code.pages.dev`로 프록시한다.
-Worker custom domain이 DNS 레코드를 만들기 때문에 Pages CNAME 없이도 공개 도메인이 동작한다. 자세한 내용과 되돌리는 순서는 `workers/pages-router/README.md`에 있다.
+- `terraform/cloudflare`가 zone data, Zero Trust Access, atelier/code CNAME, portfolio→atelier 308 Redirect Rule을 관리한다.
+- `*.sonagi.space` 와일드카드는 `sonagi-main` 터널을 타고 NPM 기본 페이지로 간다. `atelier`·`code`·`portfolio`·`demo`처럼 개별 레코드가 있는 호스트는 그 레코드가 우선한다.
+- `atelier`·`code`는 Pages custom domain + proxied CNAME이다. `sonagi-pages-router` Worker는 제거됐다.
+- Pages custom domain은 zone에 CNAME이 있어야 활성화된다. Terraform이 CNAME을 만들고 Pages API가 도메인을 검증한다.
+- apply 토큰은 `sonagi-ops-terraform` account token이다. `Zone:DNS:Write`, `Zone:Read`, `Zone:Dynamic URL Redirects:Write`, `Account:Access Apps/Policies:Write`, `Account:Account Rulesets:Write` 권한을 가진다.
+- `terraform/cloudflare`는 backend가 없는 로컬 state다. state를 가진 머신에서만 apply한다.
 
 ## 308 리다이렉트
 
-현재 `portfolio.sonagi.space` → `atelier.sonagi.space` 308은 `sonagi-portfolio/_worker.js`(Pages advanced mode)가 처리한다.
-`portfolio.sonagi.space`는 Pages custom domain으로 유지하고, Worker는 `pages.dev` 호스트로만 받기 때문에 리다이렉트 루프가 없다. 경로와 쿼리를 그대로 보존한다.
+- `portfolio.sonagi.space` → `atelier.sonagi.space` 308은 zone-level Redirect Rule(`terraform/cloudflare/redirects.tf`)이 처리한다.
+- 경로와 쿼리를 그대로 보존한다.
+- `sonagi-portfolio/_worker.js`의 같은 리다이렉트는 아직 남아 있지만, zone rule이 먼저 매칭되어 실제로는 도달하지 않는다. 후속 PR에서 제거한다.
 
-장기적으로는 zone-level Redirect Rule이 맞다. 아래 리소스를 `terraform/cloudflare`에 추가하고, 적용 후 `_worker.js`의 리다이렉트를 제거한다.
+## 검증
 
-```hcl
-resource "cloudflare_ruleset" "portfolio_to_atelier" {
-  zone_id = data.cloudflare_zone.sonagi_space.id
-  name    = "portfolio.sonagi.space to atelier.sonagi.space"
-  kind    = "zone"
-  phase   = "http_request_dynamic_redirect"
-
-  rules {
-    action      = "redirect"
-    description = "Permanent redirect to the atelier canonical host"
-    enabled     = true
-    expression  = "(http.host eq \"portfolio.sonagi.space\")"
-
-    action_parameters {
-      from_value {
-        status_code = 308
-        target_url {
-          expression = "concat(\"https://atelier.sonagi.space\", http.request.uri.path)"
-        }
-        preserve_query_string = true
-      }
-    }
-  }
-}
-```
-
-적용 전 확인:
-
-- `CLOUDFLARE_API_TOKEN`에 Zone:DNS:Edit, Zone:Rulesets:Edit 권한이 필요하다.
-- `terraform/cloudflare`는 backend가 없는 로컬 state다. state를 가진 머신에서만 apply한다.
-- 기존 zone에 Single Redirect/Bulk Redirect가 있는지 먼저 확인한다. 규칙 순서에 따라 먼저 매칭되는 규칙이 이긴다.
+- `atelier.sonagi.space` 200, `code.sonagi.space` 200, `portfolio.sonagi.space` 308, `demo.sonagi.space` 200.
+- `code`는 전환 전 콘텐츠 해시와 동일한 것을 확인했다.
