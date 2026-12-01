@@ -5,7 +5,6 @@
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
   "routes": [
-    { "pattern": "atelier.sonagi.space", "custom_domain": true },
-    { "pattern": "code.sonagi.space", "custom_domain": true }
+    { "pattern": "atelier.sonagi.space", "custom_domain": true }
   ]
 }
