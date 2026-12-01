@@ -6,9 +6,9 @@
 
 | 역할 | 도메인 | 호스팅 | 저장소 | Plane |
 | --- | --- | --- | --- | --- |
-| 쇼룸 / atelier | `atelier.sonagi.space` | Cloudflare Pages `sonagi-portfolio` (direct CNAME) | `sonagi-portfolio` | `PORT` |
+| 쇼룸 / atelier | `atelier.sonagi.space` | Cloudflare Pages `sonagi-atelier` (direct CNAME) | `sonagi-atelier` | `PORT` |
 | 실험 / demo | `demo.sonagi.space` | Cloudflare Workers `sonagi-demo` | `sonagi-demo` | `DEMO` |
-| 코드 / code | `code.sonagi.space` | Cloudflare Pages `sonagi-code` (direct CNAME) | `sonagi-playgrounds` | `PLAY` |
+| 코드 / code | `code.sonagi.space` | Cloudflare Pages `sonagi-code` (direct CNAME) | `sonagi-code` | `PLAY` |
 | 정원 / blog | `blog.sonagi.space` | Vercel (Next.js) | `blog-sonagi-space` | `BLOG` |
 | MDS / design | `design.sonagi.space` | Cloudflare Pages `sonagi-design-system` | `sonagi-design-system` | `MDS` |
 
@@ -25,12 +25,14 @@
 - Pages custom domain은 zone에 CNAME이 있어야 활성화된다. Terraform이 CNAME을 만들고 Pages API가 도메인을 검증한다.
 - apply 토큰은 `sonagi-ops-terraform` account token이다. `Zone:DNS:Write`, `Zone:Read`, `Zone:Dynamic URL Redirects:Write`, `Account:Access Apps/Policies:Write`, `Account:Account Rulesets:Write` 권한을 가진다.
 - `terraform/cloudflare`는 backend가 없는 로컬 state다. state를 가진 머신에서만 apply한다.
+- 구 Pages 프로젝트 `sonagi-portfolio`는 롤백용으로 30일 유지한다. `portfolio.sonagi.space` 도메인만 남아 있고, zone 308이 먼저 매칭되어 실제 트래픽은 받지 않는다.
+- 로컬 체크아웃 경로는 스크립트 호환을 위해 `/home/ubuntu/sonagi-portfolio`, `/home/ubuntu/sonagi-playgrounds`를 유지한다.
 
 ## 308 리다이렉트
 
 - `portfolio.sonagi.space` → `atelier.sonagi.space` 308은 zone-level Redirect Rule(`terraform/cloudflare/redirects.tf`)이 처리한다.
 - 경로와 쿼리를 그대로 보존한다.
-- `sonagi-portfolio/_worker.js`의 같은 리다이렉트는 아직 남아 있지만, zone rule이 먼저 매칭되어 실제로는 도달하지 않는다. 후속 PR에서 제거한다.
+- `sonagi-atelier` 저장소의 `_worker.js`는 제거했다. 308은 이제 zone rule만 처리한다.
 
 ## 검증
 
