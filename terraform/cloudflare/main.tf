@@ -8,13 +8,12 @@ locals {
 }
 
 # atelier.sonagi.space / code.sonagi.space를 Pages custom domain으로 직접 연결한다.
-# 현재는 sonagi-pages-router Worker의 custom domain이 AAAA 100:: 레코드를 소유하고
-# 있으므로, Worker route를 제거한 뒤에만 apply할 수 있다.
+# atelier는 sonagi-atelier, code는 sonagi-code Pages 프로젝트를 가리킨다.
 resource "cloudflare_record" "atelier" {
   zone_id = local.zone_id
   name    = "atelier"
   type    = "CNAME"
-  content = "sonagi-portfolio.pages.dev"
+  content = "sonagi-atelier.pages.dev"
   proxied = true
   comment = "OPS-20: atelier Pages custom domain"
 }
