@@ -19,5 +19,6 @@
 - `*.sonagi.space` 와일드카드는 `sonagi-main` 터널을 타고 NPM 기본 페이지로 간다. 개별 호스트 레코드가 있으면 그쪽이 우선한다.
 - `lab.sonagi.space`는 내부 서비스용이다. `*.lab.sonagi.space`는 n8n·bi·pr-agent·cdn·langfuse 등 split-DNS 별칭으로 쓰인다. 공개 사이트에 쓰지 않는다.
 - 새 공개 서브도메인은 Pages/Worker custom domain으로 붙이고, 와일드카드를 지우지 않는다.
+- `atelier`·`code`는 현재 `sonagi-pages-router` Worker custom domain이 각각 `sonagi-portfolio.pages.dev`·`sonagi-code.pages.dev`로 프록시한다. Zone DNS 편집 토큰이 생기면 direct Pages CNAME으로 전환한다.
 
 자세한 내용은 `docs/DOMAINS.md`.
