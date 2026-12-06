@@ -52,12 +52,25 @@ spec:
             secretKeyRef:
               name: pr-agent-credentials
               key: OPENAI_KEY
+        # OpenAI-compatible endpoint; override in pr-agent-config ConfigMap.
         - name: OPENAI__API_BASE
-          value: "http://100.91.9.83:38107/v1"
+          valueFrom:
+            configMapKeyRef:
+              name: pr-agent-config
+              key: OPENAI_API_BASE
+              optional: true
         - name: CONFIG__MODEL
-          value: "openai/gemini-3-flash"
+          valueFrom:
+            configMapKeyRef:
+              name: pr-agent-config
+              key: OPENAI_MODEL
+              optional: true
         - name: CONFIG__FALLBACK_MODELS
-          value: "openai/gemini-3.6-flash-high"
+          valueFrom:
+            configMapKeyRef:
+              name: pr-agent-config
+              key: OPENAI_FALLBACK_MODELS
+              optional: true
         - name: CONFIG__CUSTOM_MODEL_MAX_TOKENS
           value: "32000"
         - name: CONFIG__IGNORE_PR_TITLE
