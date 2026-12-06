@@ -22,3 +22,14 @@
 4. 헬스체크:
    - Piston: `curl http://localhost:2000/api/v2/runtimes`
    - PR-Agent: `curl http://localhost:3000/`
+
+## PR-Agent LLM 설정
+`pr-agent`의 LLM 엔드포인트는 `OPENAI__API_BASE` 하나로 지정합니다. 기본값은 `https://api.openai.com/v1`이고, `.env.pr-agent`에서 덮어쓸 수 있습니다.
+
+| 변수 | 기본값 |
+| --- | --- |
+| `OPENAI__API_BASE` | `https://api.openai.com/v1` |
+| `CONFIG__MODEL` | `gpt-4o` |
+| `CONFIG__FALLBACK_MODELS` | `gpt-4o-mini` |
+
+내부 게이트웨이를 쓰려면 `.env.pr-agent`에 `OPENAI__API_BASE=<endpoint>/v1`만 넣으면 되고, compose 파일은 수정하지 않습니다.

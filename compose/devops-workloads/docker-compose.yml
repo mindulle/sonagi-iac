@@ -29,9 +29,11 @@ services:
     environment:
       - GITHUB__DEPLOYMENT_TYPE=app
       - GITHUB__APP_NAME=Sonagi PR-Agent
-      - OPENAI__API_BASE=http://100.91.9.83:38107/v1
-      - CONFIG__MODEL=openai/gemini-3-flash
-      - CONFIG__FALLBACK_MODELS=openai/gemini-3.6-flash-high
+      # OpenAI-compatible endpoint. Defaults to the official OpenAI API;
+      # set it in .env.pr-agent to use another compatible provider.
+      - OPENAI__API_BASE=${OPENAI__API_BASE:-https://api.openai.com/v1}
+      - CONFIG__MODEL=${CONFIG__MODEL:-gpt-4o}
+      - CONFIG__FALLBACK_MODELS=${CONFIG__FALLBACK_MODELS:-gpt-4o-mini}
       - CONFIG__CUSTOM_MODEL_MAX_TOKENS=32000
       - CONFIG__IGNORE_PR_TITLE=true
       - PR_REVIEWER__REQUIRE_SCORE_REVIEW=false
