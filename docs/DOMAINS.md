@@ -8,20 +8,22 @@
 | --- | --- | --- | --- | --- |
 | 쇼룸 / atelier | `atelier.sonagi.space` | Cloudflare Pages `sonagi-atelier` (direct CNAME) | `sonagi-atelier` | `PORT` |
 | 실험 / demo | `demo.sonagi.space` | Cloudflare Workers `sonagi-demo` | `sonagi-demo` | `DEMO` |
-| 코드 / code | `code.sonagi.space` | Cloudflare Pages `sonagi-code` (direct CNAME) | `sonagi-code` | `PLAY` |
+| 격리 IDE / ide | `ide.sonagi.space` | Cloudflare Access(Google IdP) + NPM → `mindullemonitor2` 격리 Docker code-server `100.69.255.15:8795` (AI 0%) | `sonagi-code` (공개 GitHub 저장소) | `PLAY` |
 | 정원 / blog | `blog.sonagi.space` | Vercel (Next.js) | `blog-sonagi-space` | `BLOG` |
 | MDS / design | `design.sonagi.space` | Cloudflare Pages `sonagi-design-system` | `sonagi-design-system` | `MDS` |
 
 - 구 `portfolio.sonagi.space`는 `atelier.sonagi.space`로 **308**이다. 경로와 쿼리를 보존한다.
+- `code.sonagi.space`는 2026-12-25 퇴역(410 Gone)했다. Cloudflare Pages `sonagi-code` custom domain과 DNS CNAME을 제거했고, `mindulle/sonagi-code` GitHub 저장소는 StackBlitz/CodeSandbox·Academic GitHub Pages(`mindulle.github.io/sonagi-code`) 링크 보존을 위해 공개 유지한다.
+- 구 `play.sonagi.space`(빈 Default Site)는 2026-12-25 퇴역(410 Gone)했다.
 - `sonagi.space`·`www.sonagi.space`는 마케팅 사이트 자리다. 2026-12-01 기준으로는 NPM 기본 페이지가 뜬다.
 - `lab.sonagi.space`는 공개 실험 사이트가 아니다. `*.lab.sonagi.space`는 내부 서비스 split-DNS 별칭이다.
 
 ## DNS 구조
 
 - Cloudflare zone: `sonagi.space`
-- `terraform/cloudflare`가 zone data, Zero Trust Access, atelier/code CNAME, portfolio→atelier 308 Redirect Rule을 관리한다.
-- `*.sonagi.space` 와일드카드는 `sonagi-main` 터널을 타고 NPM 기본 페이지로 간다. `atelier`·`code`·`portfolio`·`demo`처럼 개별 레코드가 있는 호스트는 그 레코드가 우선한다.
-- `atelier`·`code`는 Pages custom domain + proxied CNAME이다. `sonagi-pages-router` Worker는 제거됐다.
+- `terraform/cloudflare`가 zone data, Zero Trust Access, atelier CNAME, portfolio→atelier 308 Redirect Rule을 관리한다. `cloudflare_record.code`는 퇴역으로 제거했다(적용은 소유자 terraform apply).
+- `*.sonagi.space` 와일드카드는 `sonagi-main` 터널을 타고 NPM으로 간다. `atelier`·`portfolio`·`demo`처럼 개별 레코드가 있는 호스트는 그 레코드가 우선한다. `ide.sonagi.space`는 와일드카드 터널 -> NPM -> `100.69.255.15:8795` 경로이며 Cloudflare Access(Google IdP) + 2차 code-server 인증으로 보호되는 소유자 전용 표면이다(fail-closed 302/403).
+- `atelier`는 Pages custom domain + proxied CNAME이다. `sonagi-pages-router` Worker는 제거됐다. `code.sonagi.space`·`play.sonagi.space`는 NPM 410 Gone 호스트로 폐쇄했고 재도입하지 않는다.
 - Pages custom domain은 zone에 CNAME이 있어야 활성화된다. Terraform이 CNAME을 만들고 Pages API가 도메인을 검증한다.
 - apply 토큰은 `sonagi-ops-terraform` account token이다. `Zone:DNS:Write`, `Zone:Read`, `Zone:Dynamic URL Redirects:Write`, `Account:Access Apps/Policies:Write`, `Account:Account Rulesets:Write` 권한을 가진다.
 - `terraform/cloudflare`는 backend가 없는 로컬 state다. state를 가진 머신에서만 apply한다.
@@ -36,5 +38,5 @@
 
 ## 검증
 
-- `atelier.sonagi.space` 200, `code.sonagi.space` 200, `portfolio.sonagi.space` 308, `demo.sonagi.space` 200.
-- `code`는 전환 전 콘텐츠 해시와 동일한 것을 확인했다.
+- `atelier.sonagi.space` 200, `portfolio.sonagi.space` 308, `demo.sonagi.space` 200, `ide.sonagi.space` 302(Cloudflare Access 리다이렉트), `code.sonagi.space` 410, `play.sonagi.space` 410.
+- `code.sonagi.space`/`play.sonagi.space`는 이전 JupyterLite·Default Site 콘텐츠를 더 이상 제공하지 않는다(410 Gone).
