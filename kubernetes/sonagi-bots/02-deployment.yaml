@@ -27,7 +27,7 @@ spec:
         fsGroup: 1001
       containers:
       - name: ops-bot
-        image: ghcr.io/mindulle/sonagi-tools:sha-b06e8a2
+        image: ghcr.io/mindulle/sonagi-tools:sha-9a769fb
         imagePullPolicy: Always
         resources:
           limits:
@@ -116,7 +116,7 @@ spec:
         fsGroup: 1001
       containers:
       - name: dev-bot
-        image: ghcr.io/mindulle/sonagi-tools:sha-b06e8a2
+        image: ghcr.io/mindulle/sonagi-tools:sha-9a769fb
         imagePullPolicy: Always
         resources:
           limits:
@@ -183,7 +183,7 @@ spec:
         fsGroup: 1001
       containers:
       - name: media-bot
-        image: ghcr.io/mindulle/sonagi-tools:sha-b06e8a2
+        image: ghcr.io/mindulle/sonagi-tools:sha-9a769fb
         imagePullPolicy: Always
         securityContext:
           readOnlyRootFilesystem: false
